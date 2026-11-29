@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BUILTMUSE – Lokale-KI-Test</title>
+<style>
+  :root{--bg:#faf7f4;--card:#fff;--ink:#1f1a1c;--muted:#6b6266;--accent:#7a1f35;--ok:#1d7a46;--warn:#a86400;--err:#b3261e;--line:#e6dfdb}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{background:var(--accent);color:#fff;padding:18px 16px}
+  header h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;opacity:.9;font-size:14px}
+  main{max-width:820px;margin:0 auto;padding:12px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+  h2{margin:0 0 10px;font-size:18px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+  td:first-child{color:var(--muted);width:45%}
+  .ok{color:var(--ok);font-weight:600}.warn{color:var(--warn);font-weight:600}.err{color:var(--err);font-weight:600}
+  .box{padding:10px 12px;border-radius:8px;margin:10px 0;font-size:15px}
+  .box.ok{background:#e8f5ee;font-weight:400}.box.warn{background:#fff4e0;font-weight:400}.box.err{background:#fdeceb;font-weight:400}
+  label{display:block;margin:10px 0 4px;font-weight:600}
+  input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid #cfc6c2;border-radius:8px;background:#fff;color:var(--ink)}
+  button{font:inherit;font-size:16px;padding:12px 16px;border-radius:8px;border:0;background:var(--accent);color:#fff;cursor:pointer;margin:8px 8px 0 0;min-height:44px}
+  button.sec{background:#efe7e3;color:var(--ink)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  progress{width:100%;height:18px}
+  pre{white-space:pre-wrap;word-break:break-word;background:#f3efec;padding:10px;border-radius:8px;font-size:12px;max-height:260px;overflow:auto}
+  .scene{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+  .scene h4{margin:0 0 6px}
+  .k{font-size:12px;text-transform:none;color:var(--muted);margin-top:8px;font-weight:600}
+  .en{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#f6f2ef;padding:8px;border-radius:6px}
+  .copy{font-size:13px;padding:6px 10px;min-height:32px;background:#efe7e3;color:var(--ink)}
+  .small{font-size:13px;color:var(--muted)}
+  .hidden{display:none}
+  .tags span{display:inline-block;background:#f3e6ea;color:var(--accent);border-radius:999px;padding:3px 10px;margin:3px 4px 0 0;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>BUILTMUSE · Lokale-KI-Test</h1>
+  <p>Technischer Prototyp. Die KI läuft direkt auf diesem Gerät – ohne API, ohne Schlüssel, ohne Anmeldung.</p>
+</header>
+<main>
+
+<section id="secCheck">
+  <h2>1. Gerätecheck</h2>
+  <div id="checkVerdict" class="box warn">Prüfe Gerät …</div>
+  <table id="checkTable"></table>
+</section>
+
+<section id="secModel">
+  <h2>2. KI-Modell</h2>
+  <div id="libStatus" class="box warn">Lade WebLLM-Bibliothek …</div>
+  <button id="retryLibBtn" class="sec hidden" type="button">Bibliothek erneut laden</button>
+  <label for="modelSelect">Modell auswählen</label>
+  <select id="modelSelect" disabled><option>wird geladen …</option></select>
+  <div id="modelInfo" class="small" style="margin-top:8px"></div>
+  <div id="confirmBox" class="box warn hidden"></div>
+  <button id="loadBtn" disabled>Modell laden</button>
+  <button id="deleteBtn" class="sec" disabled>Modell vom Gerät löschen</button>
+  <div id="progressWrap" class="hidden" style="margin-top:12px">
+    <progress id="prog" max="1" value="0"></progress>
+    <div id="progText" class="small"></div>
+  </div>
+</section>
+
+<section id="secForm">
+  <h2>3. Reel-Eingaben</h2>
+  <form id="reelForm">
+    <label for="fThema">Thema des Reels</label>
+    <input id="fThema" required maxlength="200" placeholder="z. B. Warum ich sonntags das Handy ausschalte">
+    <label for="fZiel">Zielgruppe</label>
+    <input id="fZiel" required maxlength="200" placeholder="z. B. berufstätige Mütter mit Kindern im Grundschulalter">
+    <label for="fGoal">Ziel</label>
+    <select id="fGoal"><option>Reichweite</option><option>Vertrauen</option><option>Verkauf</option></select>
+    <label for="fLen">Reel-Länge</label>
+    <select id="fLen"><option value="15">15 Sekunden</option><option value="30" selected>30 Sekunden</option><option value="60">60 Sekunden</option></select>
+    <label for="fType">Reel-Art</label>
+    <select id="fType"><option>B-Roll</option><option>Sprachreel</option><option>Storytelling</option></select>
+    <button id="genBtn" type="submit" disabled>Reel generieren</button>
+    <button id="stopBtn" type="button" class="sec hidden">Abbrechen</button>
+    <div id="genHint" class="small">Bitte zuerst ein Modell laden.</div>
+  </form>
+</section>
+
+<section id="secOut" class="hidden">
+  <h2>4. Ergebnis</h2>
+  <div id="genStatus" class="box warn"></div>
+  <details id="rawWrap"><summary>Rohausgabe des Modells (live)</summary><pre id="raw"></pre></details>
+  <div id="result"></div>
+</section>
+
+<section id="secTech">
+  <h2>Technische Transparenz</h2>
+  <table id="techTable"></table>
+  <div id="errors"></div>
+</section>
+
+<p class="small" style="text-align:center">Prototyp · WebLLM (MLC, Apache 2.0) · Es werden keine Eingaben an einen Server gesendet. Nur die Programm- und Modelldateien werden einmalig aus dem Internet geladen.</p>
+</main>
+
+<script type="module">
+{
+// Mehrere Versionen (alle mit Qwen3-Unterstützung) und mehrere kostenlose CDNs als Ausweichquellen
+const WEBLLM_VERSIONS = ["0.2.83", "0.2.82", "0.2.81", "0.2.80", "0.2.79"];
+const SOURCES = [
+  { name: "jsDelivr", url: v => `https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@${v}/+esm` },
+  { name: "esm.run",  url: v => `https://esm.run/@mlc-ai/web-llm@${v}` },
+  { name: "esm.sh",   url: v => `https://esm.sh/@mlc-ai/web-llm@${v}` }
+];
+let WEBLLM_VERSION = "–";
+let libAttempt = 0;
+// Merkt sich, ob die Umgebung (z. B. eine eingebettete Vorschau) externe Inhalte per Sicherheitsrichtlinie blockiert
+const cspBlocked = [];
+document.addEventListener("securitypolicyviolation", e => cspBlocked.push(e.blockedURI || e.violatedDirective || "?"));
+
+// Kandidaten-Modelle (werden gegen die echte WebLLM-Modellliste geprüft)
+const CANDIDATES = [
+  { base: "Qwen3-1.7B", label: "Qwen3 1.7B – empfohlen für Smartphones", license: "Apache 2.0 (kommerzielle Nutzung erlaubt)", qwen3: true },
+  { base: "Qwen3-4B", label: "Qwen3 4B – bessere Qualität, für Computer und starke Tablets", license: "Apache 2.0 (kommerzielle Nutzung erlaubt)", qwen3: true },
+  { base: "Qwen3-0.6B", label: "Qwen3 0.6B – Notlösung für schwache Geräte (deutlich schwächer)", license: "Apache 2.0 (kommerzielle Nutzung erlaubt)", qwen3: true },
+  { base: "Llama-3.2-3B-Instruct", label: "Llama 3.2 3B – Vergleichsmodell", license: "Llama 3.2 Community License (vor kommerzieller Nutzung prüfen)", qwen3: false }
+];
+
+const $ = id => document.getElementById(id);
+const tech = {};
+let webllm = null, engine = null, loadedId = null, appConfig = null;
+let models = [];          // {id, cand, cfg, sizeMB, sizeExact}
+let gpuInfo = { ok: false, f16: false, maxBind: 0 };
+let stopRequested = false;
+
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function setTech(k, v){ tech[k] = v; $("techTable").innerHTML = Object.entries(tech).map(([a,b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join(""); }
+function showError(title, err, explained){
+  const msg = err && (err.message || String(err));
+  const ex = explained || explainError(msg);
+  const d = document.createElement("div");
+  d.className = "box err";
+  d.innerHTML = `<strong>${esc(title)}</strong><br><b>${esc(ex.cat)}:</b> ${esc(ex.text)}<details><summary class="small">Technische Meldung</summary><pre>${esc(msg)}${err?.log ? "\n\n" + esc(err.log.join("\n")) : ""}</pre></details>`;
+  $("errors").prepend(d);
+}
+function isEmbedded(){ try { return window.self !== window.top; } catch(e){ return true; } }
+const BLOCK_TEXT = "Diese Seite läuft in einer Umgebung, die externe Programmteile oder Downloads blockiert – sehr wahrscheinlich in der Datei-Vorschau der Claude-App oder einer anderen eingebetteten Vorschau. Öffne die Datei stattdessen direkt in Google Chrome über eine eigene https-Adresse (z. B. GitHub Pages).";
+function explainError(msg){
+  const m = (msg || "").toLowerCase();
+  if (cspBlocked.length) return { cat: "Blockierte externe Inhalte", text: BLOCK_TEXT };
+  if (m.includes("shader-f16") || m.includes("webgpu") || m.includes("adapter")) return { cat: "Gerätekompatibilität", text: "Der Grafikchip oder Browser unterstützt eine benötigte WebGPU-Funktion nicht. Wähle ein anderes (kleineres oder q4f32-)Modell oder nutze ein anderes Gerät." };
+  if (m.includes("quota") || m.includes("storage") || m.includes("cache.put") || m.includes("indexeddb")) return { cat: "Speicherproblem (Browser-Speicher)", text: "Nicht genug Speicherplatz im Browser. Gib Speicher auf dem Handy frei, lösche alte Modelle oder wähle ein kleineres Modell." };
+  if (m.includes("out of memory") || m.includes("allocation") || m.includes("lost")) return { cat: "Speicherproblem (Grafikspeicher)", text: "Dem Gerät ist vermutlich der Grafikspeicher ausgegangen. Schließe andere Apps/Tabs, lade die Seite neu und wähle ein kleineres Modell." };
+  if (!navigator.onLine || m.includes("failed to fetch") || m.includes("network") || m.includes("timeout") || m.includes("load failed")) {
+    if (isEmbedded()) return { cat: "Blockierte externe Inhalte (wahrscheinlich)", text: BLOCK_TEXT };
+    return { cat: "Netzwerkproblem", text: "Download fehlgeschlagen. Prüfe die Internetverbindung (WLAN empfohlen), Datensparmodus und Werbeblocker und versuche es erneut. Bereits geladene Teile bleiben gespeichert." };
+  }
+  return { cat: "Unbekannter Fehler", text: "Die technische Meldung unten hilft bei der Fehlersuche." };
+}
+function setLib(text, cls){ const b = $("libStatus"); b.className = "box " + (cls || "warn"); b.textContent = text; }
+function withTimeout(p, ms){ return Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout nach " + ms / 1000 + " s")), ms))]); }
+
+// Prüft, woran ein fehlgeschlagener Bibliotheks-Import liegt
+async function diagnoseLib(version){
+  const d = { online: navigator.onLine, embedded: isEmbedded(), cdn: null, versionOk: null, hf: null };
+  try {
+    const r = await withTimeout(fetch(`https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@${version}/package.json`, { cache: "no-store" }), 15000);
+    d.cdn = true; d.versionOk = r.ok;
+  } catch(e){ d.cdn = false; }
+  try { await withTimeout(fetch("https://huggingface.co/api/models/mlc-ai/Qwen3-1.7B-q4f16_1-MLC", { cache: "no-store" }), 15000); d.hf = true; } catch(e){ d.hf = false; }
+  if (!d.online) d.verdict = { cat: "Netzwerkproblem", text: "Das Gerät ist offline. Verbinde dich mit dem Internet (WLAN empfohlen) und tippe auf „Bibliothek erneut laden“.", stop: true };
+  else if (cspBlocked.length || (d.embedded && !d.cdn)) d.verdict = { cat: "Blockierte externe Module", text: BLOCK_TEXT, stop: true };
+  else if (!d.cdn && !d.hf) d.verdict = { cat: "Netzwerkproblem", text: "Die Downloadserver (jsDelivr, Hugging Face) sind nicht erreichbar. Mögliche Ursachen: schwaches Netz, Datensparmodus, Werbeblocker/DNS-Filter oder ein gesperrtes WLAN. Anderes Netz versuchen.", stop: true };
+  else if (d.cdn && d.versionOk === false) d.verdict = { cat: "Ungültige Version", text: `WebLLM-Version ${version} wurde nicht gefunden – es wird eine andere Version versucht.`, stop: false };
+  else d.verdict = { cat: "Modul-Import fehlgeschlagen", text: "Der Server ist erreichbar, aber das Programm-Modul ließ sich nicht starten. Mögliche Ursachen: veralteter Browser, Inhaltsblocker oder eine fehlerhafte Auslieferung. Es werden Ausweichquellen versucht.", stop: false };
+  return d;
+}
+
+async function loadLibrary(){
+  libAttempt++;
+  const log = [];
+  for (let vi = 0; vi < WEBLLM_VERSIONS.length; vi++){
+    const v = WEBLLM_VERSIONS[vi];
+    for (const s of SOURCES){
+      // Fragment sorgt dafür, dass ein erneuter Versuch nicht am zwischengespeicherten Fehler hängen bleibt
+      const url = s.url(v) + (libAttempt > 1 ? `#versuch${libAttempt}` : "");
+      setLib(`Lade WebLLM ${v} über ${s.name} …`);
+      try {
+        const mod = await withTimeout(import(url), 60000);
+        if (typeof mod.CreateMLCEngine !== "function" || !mod.prebuiltAppConfig) throw new Error("Modul unvollständig");
+        return { mod, version: v, source: s.name };
+      } catch(e){ log.push(`${s.name} @${v}: ${e.message || e}`); }
+    }
+    if (vi === 0){
+      setLib("Erste Quelle fehlgeschlagen – prüfe Ursache …");
+      const d = await diagnoseLib(v);
+      setTech("Diagnose Bibliothek", `online: ${d.online ? "ja" : "nein"} · eingebettete Vorschau: ${d.embedded ? "ja" : "nein"} · CDN erreichbar: ${d.cdn ? "ja" : "nein"} · Version vorhanden: ${d.versionOk === null ? "?" : d.versionOk ? "ja" : "nein"} · Modellserver erreichbar: ${d.hf ? "ja" : "nein"}`);
+      if (d.verdict.stop){ const err = new Error("Bibliothek nicht ladbar"); err.log = log; err.verdict = d.verdict; throw err; }
+    }
+  }
+  const err = new Error("Alle Quellen und Versionen fehlgeschlagen"); err.log = log;
+  err.verdict = { cat: "Modul-Import fehlgeschlagen", text: "Keine der Ausweichquellen hat funktioniert. Prüfe, ob Chrome aktuell ist, deaktiviere testweise Werbeblocker/Datensparmodus und tippe auf „Bibliothek erneut laden“." };
+  throw err;
+}
+
+$("retryLibBtn").onclick = () => { $("errors").innerHTML = ""; cspBlocked.length = 0; initModels(); };
+
+// ---------- 1. Gerätecheck ----------
+async function checkDevice(){
+  const rows = [];
+  const add = (k, v, cls) => rows.push(`<tr><td>${esc(k)}</td><td class="${cls||""}">${esc(v)}</td></tr>`);
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/.test(ua);
+  const isMobile = isIOS || isAndroid || /Mobile/.test(ua);
+  gpuInfo.isMobile = isMobile;
+  add("Gerätetyp (geschätzt)", isIOS ? "iPhone/iPad" : isAndroid ? "Android" : "Computer");
+  add("Browser-Kennung", ua.slice(0, 160));
+  add("Sichere Verbindung (https)", window.isSecureContext ? "ja" : "nein", window.isSecureContext ? "ok" : "err");
+  if (navigator.deviceMemory) add("Arbeitsspeicher (vom Browser gemeldet, max. 8)", navigator.deviceMemory + " GB");
+  add("Browser-Cache (Cache API)", "caches" in self ? "verfügbar" : "nicht verfügbar → IndexedDB wird genutzt", "caches" in self ? "ok" : "warn");
+  try {
+    const est = await navigator.storage?.estimate?.();
+    if (est?.quota) add("Freier Browser-Speicher (ca.)", Math.round((est.quota - (est.usage||0)) / 1048576).toLocaleString("de-DE") + " MB");
+  } catch(e){}
+
+  let verdict = "", cls = "ok";
+  if (!navigator.gpu){
+    add("WebGPU", "nicht vorhanden", "err");
+    cls = "err";
+    verdict = "Dieses Gerät bzw. dieser Browser unterstützt kein WebGPU. Die lokale KI kann hier nicht laufen – es werden keine Ergebnisse simuliert. ";
+    if (!window.isSecureContext) verdict += "Grund kann auch sein, dass die Seite nicht über https geöffnet wurde. ";
+    if (isIOS) verdict += "iPhone/iPad: Nötig ist iOS/iPadOS 26 oder neuer mit Safari.";
+    else if (isAndroid) verdict += "Android: Nötig ist ein aktuelles Chrome auf Android 12 oder neuer mit Qualcomm- oder ARM-Grafikchip. Firefox auf Android unterstützt WebGPU derzeit nicht.";
+    else verdict += "Computer: Nutze ein aktuelles Chrome oder Edge (bzw. Safari ab macOS 26).";
+  } else {
+    let adapter = null;
+    try { adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }); } catch(e){}
+    if (!adapter){
+      add("WebGPU", "vorhanden, aber kein nutzbarer Grafikchip", "err");
+      cls = "err";
+      verdict = "WebGPU ist zwar vorhanden, aber der Browser stellt keinen Grafikchip bereit (z. B. gesperrter Treiber oder Energiesparmodus). Die lokale KI kann hier nicht laufen.";
+    } else {
+      gpuInfo.ok = true;
+      gpuInfo.f16 = adapter.features.has("shader-f16");
+      gpuInfo.maxBind = adapter.limits.maxStorageBufferBindingSize;
+      const info = adapter.info || {};
+      add("WebGPU", "verfügbar", "ok");
+      add("Grafikchip", [info.vendor, info.architecture, info.description].filter(Boolean).join(" · ") || "keine Angabe");
+      add("f16-Unterstützung (schneller, kleiner)", gpuInfo.f16 ? "ja" : "nein → q4f32-Modelle werden genutzt", gpuInfo.f16 ? "ok" : "warn");
+      add("Max. GPU-Speicherblock", Math.round(gpuInfo.maxBind / 1048576) + " MB", gpuInfo.maxBind >= 1073741824 ? "ok" : "warn");
+      verdict = "WebGPU funktioniert. Die lokale KI sollte auf diesem Gerät starten können. Ob der Speicher reicht, zeigt sich beim Laden des Modells.";
+      if (gpuInfo.maxBind < 1073741824){ cls = "warn"; verdict += " Hinweis: Der Grafikchip erlaubt nur kleinere Speicherblöcke – größere Modelle könnten scheitern."; }
+    }
+  }
+  $("checkTable").innerHTML = rows.join("");
+  const v = $("checkVerdict"); v.className = "box " + cls; v.textContent = verdict;
+  setTech("WebGPU-Kompatibilität", gpuInfo.ok ? ("ja" + (gpuInfo.f16 ? " (mit f16)" : " (ohne f16)")) : "nein");
+}
+
+// ---------- 2. Modelle ----------
+async function getDownloadMB(cfg){
+  try {
+    let base = cfg.model.replace(/\/$/, "");
+    if (!base.includes("/resolve/")) base += "/resolve/main";
+    const r = await fetch(base + "/ndarray-cache.json", { cache: "force-cache" });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    const bytes = (j.records || []).reduce((s, x) => s + (x.nbytes || 0), 0);
+    if (!bytes) throw new Error("leer");
+    return { mb: Math.round(bytes / 1048576), exact: true };
+  } catch(e){
+    return { mb: cfg.vram_required_MB ? Math.round(cfg.vram_required_MB * 0.6) : null, exact: false };
+  }
+}
+
+async function initModels(){
+  $("retryLibBtn").classList.add("hidden");
+  $("modelSelect").disabled = true;
+  models = [];
+  try {
+    const lib = await loadLibrary();
+    webllm = lib.mod; WEBLLM_VERSION = lib.version;
+    setLib(`WebLLM ${lib.version} geladen (Quelle: ${lib.source}).`, "ok");
+    setTech("WebLLM-Version / Quelle", `${lib.version} über ${lib.source}`);
+  } catch(e){
+    const v = e.verdict || explainError(e.message);
+    setLib(`WebLLM-Bibliothek konnte nicht geladen werden – ${v.cat}. Details unter „Technische Transparenz“.`, "err");
+    showError("WebLLM-Bibliothek konnte nicht geladen werden", e, v);
+    $("modelSelect").innerHTML = "<option>nicht verfügbar</option>";
+    $("retryLibBtn").classList.remove("hidden");
+    return;
+  }
+  appConfig = { ...webllm.prebuiltAppConfig, useIndexedDBCache: !("caches" in self) };
+  const list = appConfig.model_list;
+  for (const cand of CANDIDATES){
+    const order = gpuInfo.f16 ? ["q4f16_1", "q4f32_1"] : ["q4f32_1"];
+    for (const q of order){
+      const cfg = list.find(m => m.model_id === `${cand.base}-${q}-MLC`);
+      if (cfg){ models.push({ id: cfg.model_id, cand, cfg }); break; }
+    }
+  }
+  if (!models.length){
+    $("modelSelect").innerHTML = "<option>keine passenden Modelle gefunden</option>";
+    showError("Keine passenden Modelle in dieser WebLLM-Version", new Error("Modellliste enthält keines der vorgesehenen Modelle."));
+    return;
+  }
+  // Empfehlung
+  let rec = gpuInfo.isMobile ? "Qwen3-1.7B" : "Qwen3-4B";
+  if (gpuInfo.isMobile && navigator.deviceMemory && navigator.deviceMemory < 4) rec = "Qwen3-0.6B";
+  const recIdx = Math.max(0, models.findIndex(m => m.cand.base === rec));
+  $("modelSelect").innerHTML = models.map((m, i) => `<option value="${i}" ${i === recIdx ? "selected" : ""}>${esc(m.cand.label)}${i === recIdx ? " (Empfehlung für dieses Gerät)" : ""}</option>`).join("");
+  $("modelSelect").disabled = false;
+  $("modelSelect").onchange = showModelInfo;
+  await showModelInfo();
+}
+
+function currentModel(){ return models[Number($("modelSelect").value)] || models[0]; }
+
+async function showModelInfo(){
+  const m = currentModel();
+  $("confirmBox").classList.add("hidden");
+  $("modelInfo").textContent = "Prüfe Downloadgröße und Speicherstatus …";
+  if (m.sizeMB === undefined){ const s = await getDownloadMB(m.cfg); m.sizeMB = s.mb; m.sizeExact = s.exact; }
+  let cached = false;
+  try { cached = await webllm.hasModelInCache(m.id, appConfig); } catch(e){}
+  m.cached = cached;
+  const size = m.sizeMB ? `${m.sizeExact ? "" : "ca. "}${m.sizeMB.toLocaleString("de-DE")} MB` : "unbekannt";
+  $("modelInfo").innerHTML =
+    `<b>Modell-ID:</b> ${esc(m.id)}<br>` +
+    `<b>Downloadgröße:</b> ${esc(size)}${m.sizeExact ? " (Modelldaten, exakt ermittelt) + wenige MB Programmcode" : " (geschätzt)"}<br>` +
+    `<b>Benötigter Grafikspeicher:</b> ca. ${esc(Math.round(m.cfg.vram_required_MB || 0).toLocaleString("de-DE"))} MB<br>` +
+    `<b>Lizenz:</b> ${esc(m.cand.license)}<br>` +
+    `<b>Status:</b> ${cached ? '<span class="ok">bereits auf diesem Gerät gespeichert – kein erneuter Download nötig</span>' : '<span class="warn">noch nicht heruntergeladen</span>'}`;
+  setTech("Ausgewähltes Modell", m.id);
+  setTech("Downloadgröße des Modells", size);
+  $("loadBtn").disabled = !gpuInfo.ok || (loadedId === m.id);
+  $("loadBtn").textContent = loadedId === m.id ? "Modell ist geladen" : cached ? "Modell aus Speicher laden" : "Modell herunterladen";
+  $("deleteBtn").disabled = !cached;
+  if (!gpuInfo.ok) $("modelInfo").innerHTML += '<br><span class="err">Laden nicht möglich: WebGPU fehlt auf diesem Gerät.</span>';
+}
+
+$("loadBtn").onclick = () => {
+  const m = currentModel();
+  if (m.cached){ loadModel(m); return; }
+  const size = m.sizeMB ? `${m.sizeExact ? "" : "ca. "}${m.sizeMB.toLocaleString("de-DE")} MB` : "eine unbekannte Menge";
+  const box = $("confirmBox");
+  box.innerHTML = `<b>Erstmaliger Download:</b> Es werden ${esc(size)} heruntergeladen und im Browser gespeichert. Bitte WLAN nutzen und die Seite während des Downloads geöffnet lassen. Beim nächsten Mal entfällt der Download.<br>
+    <button id="yesDl">Ja, jetzt herunterladen</button><button id="noDl" class="sec">Abbrechen</button>`;
+  box.classList.remove("hidden");
+  $("yesDl").onclick = () => { box.classList.add("hidden"); loadModel(m); };
+  $("noDl").onclick = () => box.classList.add("hidden");
+};
+
+$("deleteBtn").onclick = async () => {
+  const m = currentModel();
+  try {
+    if (loadedId === m.id && engine){ await engine.unload(); engine = null; loadedId = null; setGenReady(false); }
+    await webllm.deleteModelAllInfoInCache(m.id, appConfig);
+  } catch(e){ showError("Löschen fehlgeschlagen", e); }
+  await showModelInfo();
+};
+
+function progressGerman(r){
+  const pct = Math.round((r.progress || 0) * 100);
+  const t = r.text || "";
+  const mb = t.match(/(\d+)\s*MB (?:fetched|loaded)/i);
+  const secs = t.match(/(\d+)\s*secs? elapsed/i);
+  let phase = "Lade Modell";
+  if (/shader|gpu/i.test(t)) phase = "Bereite Grafikchip vor (kann auf Handys etwas dauern)";
+  else if (/cache/i.test(t) && /fetch/i.test(t)) phase = "Lade Modelldaten";
+  else if (/finish/i.test(t)) phase = "Fertig";
+  return `${phase}: ${pct} %` + (mb ? ` · ${Number(mb[1]).toLocaleString("de-DE")} MB` : "") + (secs ? ` · ${secs[1]} s` : "");
+}
+
+async function loadModel(m){
+  $("loadBtn").disabled = true; $("modelSelect").disabled = true; $("deleteBtn").disabled = true;
+  $("progressWrap").classList.remove("hidden");
+  $("prog").value = 0; $("progText").textContent = "Starte …";
+  try {
+    if (navigator.storage?.persist){
+      const p = await navigator.storage.persist().catch(() => false);
+      setTech("Dauerhafte Speicherung erlaubt", p ? "ja" : "nein (Browser darf Modell bei Platzmangel löschen)");
+    }
+  } catch(e){}
+  const wasCached = m.cached;
+  const t0 = performance.now();
+  try {
+    if (engine){ await engine.unload(); engine = null; loadedId = null; }
+    engine = await webllm.CreateMLCEngine(m.id, {
+      appConfig,
+      initProgressCallback: r => { $("prog").value = r.progress || 0; $("progText").textContent = progressGerman(r); }
+    });
+    loadedId = m.id;
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    setTech("Verwendetes KI-Modell", m.id);
+    setTech("Ladezeit", `${sec} s (${wasCached ? "aus Gerätespeicher" : "mit Download"})`);
+    $("progText").textContent = `Modell geladen in ${sec} s.`;
+    setGenReady(true);
+  } catch(e){
+    engine = null; loadedId = null;
+    $("progText").textContent = "Laden fehlgeschlagen.";
+    showError("Modell konnte nicht geladen werden", e);
+    setGenReady(false);
+  }
+  $("modelSelect").disabled = false;
+  await showModelInfo();
+}
+
+function setGenReady(ok){
+  $("genBtn").disabled = !ok;
+  $("genHint").textContent = ok ? `Bereit. Modell: ${loadedId}` : "Bitte zuerst ein Modell laden.";
+}
+
+// ---------- 3. Generierung ----------
+const SCENES = { "15": 3, "30": 4, "60": 6 };
+const TYPE_RULES = {
+  "B-Roll": "B-Roll-Reel: Niemand spricht in die Kamera. Ruhige, ästhetische Alltagsaufnahmen tragen die Stimmung. Das Feld \"text\" ist jeweils ein kurzes Text-Overlay (max. 10 Wörter), das die Botschaft Szene für Szene weiterführt.",
+  "Sprachreel": "Sprachreel: Eine Person spricht direkt in die Kamera. Das Feld \"text\" ist jeweils der gesprochene Satz dieser Szene, natürlich und gesprochen klingend. Zwischendurch dürfen kurze Schnittbilder (Hände, Detail) vorkommen.",
+  "Storytelling": "Storytelling-Reel: Eine kleine, glaubwürdige Geschichte mit Ausgangssituation, Wendepunkt und Auflösung. Das Feld \"text\" ist jeweils der Erzähltext (Voiceover) dieser Szene."
+};
+const GOAL_RULES = {
+  "Reichweite": "Ziel Reichweite: starker Wiedererkennungs- oder Überraschungseffekt, gut teilbar. CTA fordert zum Teilen oder Speichern auf.",
+  "Vertrauen": "Ziel Vertrauen: ehrlich, nahbar, persönliche Erfahrung oder echter Einblick, kein Verkaufsdruck. CTA lädt zu einem Kommentar oder zum Folgen ein.",
+  "Verkauf": "Ziel Verkauf: konkretes Problem der Zielgruppe, spürbarer Nutzen der Lösung, ohne marktschreierisch zu sein. CTA nennt eine klare nächste Handlung (z. B. Kommentar mit Stichwort oder Link in der Bio)."
+};
+
+function buildSchema(n){
+  return {
+    type: "object",
+    properties: {
+      reelidee: { type: "string" },
+      hook: { type: "string" },
+      szenen: {
+        type: "array", minItems: n, maxItems: n,
+        items: {
+          type: "object",
+          properties: {
+            zeit: { type: "string" },
+            handlung: { type: "string" },
+            text: { type: "string" },
+            bildprompt_en: { type: "string" },
+            videoprompt_en: { type: "string" }
+          },
+          required: ["zeit", "handlung", "text", "bildprompt_en", "videoprompt_en"]
+        }
+      },
+      caption: { type: "string" },
+      cta: { type: "string" },
+      hashtags: { type: "array", minItems: 5, maxItems: 5, items: { type: "string" } }
+    },
+    required: ["reelidee", "hook", "szenen", "caption", "cta", "hashtags"]
+  };
+}
+
+function buildMessages(inp){
+  const n = SCENES[inp.len];
+  const sys =
+`Du bist eine erfahrene Social-Media-Strategin und Reel-Regisseurin für Instagram im deutschsprachigen Raum. Du entwickelst originelle, konkrete und umsetzbare Reel-Konzepte.
+
+Regeln:
+1. Alle deutschen Texte in natürlichem, fehlerfreiem Deutsch, Du-Form.
+2. Die Reelidee ist spezifisch für genau dieses Thema und genau diese Zielgruppe (2-3 Sätze). Keine Allgemeinplätze, keine Floskeln wie "Tauche ein", "Entdecke", "Game-Changer", "In der heutigen Zeit".
+3. Der Hook ist ein kurzer Satz (max. 12 Wörter), der in den ersten 2 Sekunden Neugier, Widerspruch oder Wiedererkennung auslöst.
+4. Genau ${n} Szenen, die zusammen ${inp.len} Sekunden ergeben. Sie bauen logisch aufeinander auf: Szene 1 zeigt den Hook, die mittleren Szenen steigern Spannung oder Mehrwert, die letzte Szene löst auf und leitet zum CTA über.
+5. Dieselbe Person, derselbe Ort und dieselben Gegenstände bleiben über alle Szenen gleich, außer die Handlung begründet einen Wechsel. Nur Gegenstände, die für die Handlung wirklich nötig sind. Keine unlogischen Handlungen.
+6. "zeit": Zeitbereich der Szene, z. B. "0-3 s". "handlung": was man sieht (Deutsch, 1-2 Sätze).
+7. "bildprompt_en": detailed ENGLISH prompt for an AI image generator showing exactly this scene: subject (same consistent description of the person in every scene), action, setting, only necessary objects, lighting, camera angle, lens, mood, "photorealistic, vertical 9:16".
+8. "videoprompt_en": ENGLISH prompt for an AI video generator that animates exactly the image of this scene: camera movement, subject motion, pacing, duration in seconds. No new objects or people that are not in the image prompt.
+9. "caption": emotionale deutsche Caption, 3-5 Sätze, passend zum Ziel, ohne Hashtags.
+10. "cta": ein konkreter Call-to-Action passend zum Ziel.
+11. "hashtags": genau 5 relevante Hashtags mit #, ohne Leerzeichen.
+
+${TYPE_RULES[inp.type]}
+${GOAL_RULES[inp.goal]}
+
+Antworte ausschließlich mit einem JSON-Objekt mit den Feldern reelidee, hook, szenen (Liste mit zeit, handlung, text, bildprompt_en, videoprompt_en), caption, cta, hashtags.`;
+  const user =
+`Thema: ${inp.thema}
+Zielgruppe: ${inp.ziel}
+Ziel: ${inp.goal}
+Reel-Länge: ${inp.len} Sekunden
+Reel-Art: ${inp.type}
+
+Entwickle jetzt das Reel-Konzept.`;
+  return [{ role: "system", content: sys }, { role: "user", content: user }];
+}
+
+async function runCompletion(messages, mode, maxTokens, onText){
+  const m = currentModelLoaded();
+  const req = {
+    messages, stream: true, stream_options: { include_usage: true },
+    temperature: 0.75, top_p: 0.9, max_tokens: maxTokens
+  };
+  if (m?.cand.qwen3) req.extra_body = { enable_thinking: false };
+  if (mode === "schema") req.response_format = { type: "json_object", schema: JSON.stringify(buildSchema(SCENES[$("fLen").value])) };
+  else if (mode === "json") req.response_format = { type: "json_object" };
+  const chunks = await engine.chat.completions.create(req);
+  let text = "", usage = null, firstAt = null;
+  for await (const ch of chunks){
+    if (stopRequested){ try { engine.interruptGenerate(); } catch(e){} }
+    const d = ch.choices?.[0]?.delta?.content || "";
+    if (d){ if (!firstAt) firstAt = performance.now(); text += d; onText(text); }
+    if (ch.usage) usage = ch.usage;
+  }
+  return { text, usage, firstAt };
+}
+function currentModelLoaded(){ return models.find(x => x.id === loadedId); }
+
+function parseResult(text){
+  let t = text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new Error("Keine JSON-Struktur in der Antwort gefunden.");
+  const j = JSON.parse(t.slice(a, b + 1));
+  const missing = ["reelidee", "hook", "szenen", "caption", "cta", "hashtags"].filter(k => !(k in j));
+  if (missing.length) throw new Error("Es fehlen Felder: " + missing.join(", "));
+  if (!Array.isArray(j.szenen) || !j.szenen.length) throw new Error("Keine Szenen erzeugt.");
+  return j;
+}
+
+$("reelForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  if (!engine) return;
+  const inp = { thema: $("fThema").value.trim(), ziel: $("fZiel").value.trim(), goal: $("fGoal").value, len: $("fLen").value, type: $("fType").value };
+  if (!inp.thema || !inp.ziel) return;
+  stopRequested = false;
+  $("secOut").classList.remove("hidden");
+  $("result").innerHTML = ""; $("raw").textContent = "";
+  $("genBtn").disabled = true; $("stopBtn").classList.remove("hidden");
+  const st = $("genStatus"); st.className = "box warn";
+  const n = SCENES[inp.len];
+  const maxTokens = 700 + n * 300;
+  const messages = buildMessages(inp);
+  const t0 = performance.now();
+  const tick = setInterval(() => { st.textContent = `KI schreibt auf deinem Gerät … ${((performance.now() - t0) / 1000).toFixed(0)} s (auf Smartphones kann das einige Minuten dauern)`; }, 500);
+  let out = null, usedMode = null;
+  const modes = ["schema", "json", "free"];
+  for (const mode of modes){
+    try {
+      out = await runCompletion(messages, mode, maxTokens, txt => { $("raw").textContent = txt; $("raw").scrollTop = 1e9; });
+      usedMode = mode; break;
+    } catch(e){
+      if (stopRequested) break;
+      if (mode === "free"){ showError("Generierung fehlgeschlagen", e); }
+      else setTech("Hinweis Ausgabemodus", `Modus „${mode}“ nicht nutzbar, nächster Versuch … (${(e.message || e).toString().slice(0, 120)})`);
+    }
+  }
+  clearInterval(tick);
+  $("stopBtn").classList.add("hidden"); $("genBtn").disabled = false;
+  const total = (performance.now() - t0) / 1000;
+  if (!out){ st.className = "box err"; st.textContent = stopRequested ? "Abgebrochen." : "Es konnte kein Ergebnis erzeugt werden. Es wird nichts simuliert."; return; }
+  const tokens = out.usage?.completion_tokens;
+  setTech("Dauer der Generierung", `${total.toFixed(1)} s` + (out.firstAt ? ` (erstes Wort nach ${((out.firstAt - t0) / 1000).toFixed(1)} s)` : ""));
+  if (tokens) setTech("Geschwindigkeit", `${tokens} Tokens · ${(tokens / total).toFixed(1)} Tokens/s`);
+  setTech("Ausgabemodus", usedMode === "schema" ? "JSON mit festem Schema (Struktur erzwungen, Inhalt vom Modell)" : usedMode === "json" ? "JSON ohne Schema" : "freier Text");
+  try {
+    const j = parseResult(out.text);
+    render(j);
+    st.className = "box ok";
+    st.textContent = `Fertig in ${total.toFixed(1)} s – vollständig lokal erzeugt mit ${loadedId}.` + (stopRequested ? " (abgebrochen, ggf. unvollständig)" : "");
+  } catch(e){
+    st.className = "box err";
+    st.textContent = "Das Modell hat keine vollständig auswertbare Antwort geliefert (" + e.message + "). Die echte Rohausgabe steht oben. Tipp: erneut generieren oder größeres Modell wählen.";
+    $("rawWrap").open = true;
+  }
+};
+$("stopBtn").onclick = () => { stopRequested = true; try { engine?.interruptGenerate(); } catch(e){} };
+
+function copyBtn(text){
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "copy"; b.textContent = "Kopieren";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(text); b.textContent = "Kopiert ✓"; } catch(e){ b.textContent = "Kopieren nicht möglich"; } setTimeout(() => b.textContent = "Kopieren", 1500); };
+  return b;
+}
+function block(title, text, en){
+  const d = document.createElement("div");
+  const k = document.createElement("div"); k.className = "k"; k.textContent = title; d.appendChild(k);
+  const p = document.createElement("div"); if (en) p.className = "en"; p.textContent = String(text ?? ""); d.appendChild(p);
+  if (en) d.appendChild(copyBtn(String(text ?? "")));
+  return d;
+}
+function render(j){
+  const r = $("result"); r.innerHTML = "";
+  const top = document.createElement("div");
+  top.appendChild(block("Reelidee", j.reelidee));
+  top.appendChild(block("Hook", j.hook));
+  r.appendChild(top);
+  const h = document.createElement("h3"); h.textContent = "Szenenablauf"; r.appendChild(h);
+  j.szenen.forEach((s, i) => {
+    const c = document.createElement("div"); c.className = "scene";
+    const t = document.createElement("h4"); t.textContent = `Szene ${i + 1}` + (s.zeit ? ` · ${s.zeit}` : ""); c.appendChild(t);
+    c.appendChild(block("Handlung", s.handlung));
+    c.appendChild(block($("fType").value === "Sprachreel" ? "Gesprochener Text" : $("fType").value === "B-Roll" ? "Text-Overlay" : "Erzähltext", s.text));
+    c.appendChild(block("Bildprompt (EN)", s.bildprompt_en, true));
+    c.appendChild(block("Videoprompt (EN)", s.videoprompt_en, true));
+    r.appendChild(c);
+  });
+  r.appendChild(block("Caption", j.caption));
+  r.appendChild(block("CTA", j.cta));
+  const k = document.createElement("div"); k.className = "k"; k.textContent = "Hashtags"; r.appendChild(k);
+  const tags = document.createElement("div"); tags.className = "tags";
+  (Array.isArray(j.hashtags) ? j.hashtags : String(j.hashtags).split(/\s+/)).forEach(x => { const s = document.createElement("span"); s.textContent = x; tags.appendChild(s); });
+  r.appendChild(tags);
+  const all = `Reelidee: ${j.reelidee}\nHook: ${j.hook}\n\n` + j.szenen.map((s, i) => `Szene ${i + 1} (${s.zeit || ""})\n${s.handlung}\nText: ${s.text}\nImage prompt: ${s.bildprompt_en}\nVideo prompt: ${s.videoprompt_en}`).join("\n\n") + `\n\nCaption: ${j.caption}\nCTA: ${j.cta}\n${(j.hashtags || []).join(" ")}`;
+  const ab = copyBtn(all); ab.textContent = "Alles kopieren"; ab.className = ""; ab.onclick = async () => { try { await navigator.clipboard.writeText(all); ab.textContent = "Kopiert ✓"; } catch(e){ ab.textContent = "Kopieren nicht möglich"; } };
+  r.appendChild(ab);
+}
+
+// ---------- Start ----------
+(async () => {
+  try { await checkDevice(); } catch(e){ showError("Gerätecheck fehlgeschlagen", e); }
+  await initModels();
+})();
+}
+</script>
+</body>
+</html>

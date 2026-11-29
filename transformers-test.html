@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BUILTMUSE · Transformers.js Testlabor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bordeaux:#701F36; --bordeaux-dark:#561729; --creme:#F9F6F1; --anthrazit:#3A3A3A;
+    --grau:#8A8A8A; --hellgrau:#E6E3DE; --weiss:#FFFFFF; --ok:#2E7D4F; --warn:#B26A00; --err:#B3261E;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--creme);color:var(--anthrazit);font-family:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.45}
+  body{padding:max(14px,env(safe-area-inset-top)) 14px 40px}
+  .wrap{max-width:760px;margin:0 auto}
+  header{text-align:center;margin:6px 0 18px}
+  .brand{font-family:"Playfair Display",Georgia,serif;font-weight:700;letter-spacing:.14em;color:var(--bordeaux);font-size:1.7rem;margin:0}
+  .sub{font-family:"Caveat",cursive;color:var(--bordeaux);font-size:1.35rem;margin:0}
+  .hint{color:var(--grau);font-size:.85rem}
+  section{background:var(--weiss);border:1px solid var(--hellgrau);border-radius:var(--radius);padding:16px;margin:0 0 14px}
+  h2{font-family:"Playfair Display",Georgia,serif;font-size:1.2rem;margin:0 0 10px;color:var(--bordeaux)}
+  h3{font-size:.95rem;margin:14px 0 6px}
+  label{display:block;font-weight:500;font-size:.9rem;margin:10px 0 4px}
+  input[type=text],input[type=number],select,textarea{width:100%;padding:11px 12px;border:1px solid var(--hellgrau);border-radius:10px;background:var(--creme);font:inherit;color:inherit}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--bordeaux);outline-offset:1px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media (max-width:520px){.row3{grid-template-columns:1fr 1fr}}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 18px;cursor:pointer;background:var(--bordeaux);color:var(--weiss);min-height:46px}
+  button.secondary{background:var(--hellgrau);color:var(--anthrazit)}
+  button.danger{background:var(--err)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .checks{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:.9rem}
+  .checks span:nth-child(even){text-align:right;font-weight:500}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .err{color:var(--err)}
+  .bar{height:12px;background:var(--hellgrau);border-radius:999px;overflow:hidden;margin-top:10px}
+  .bar>div{height:100%;width:0;background:var(--bordeaux);transition:width .2s}
+  .files{font-size:.8rem;color:var(--grau);margin-top:6px;max-height:150px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .stage{margin-top:8px;font-size:.9rem}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  @media (max-width:520px){.tiles{grid-template-columns:repeat(2,1fr)}}
+  .tile{background:var(--creme);border:1px solid var(--hellgrau);border-radius:10px;padding:8px 10px}
+  .tile .k{font-size:.72rem;color:var(--grau);text-transform:uppercase;letter-spacing:.04em}
+  .tile .v{font-weight:700;font-size:1.02rem;word-break:break-word}
+  .out{white-space:pre-wrap;background:var(--creme);border:1px dashed var(--bordeaux);border-radius:10px;padding:12px;min-height:56px;margin-top:10px;font-size:.98rem}
+  .out.live::after{content:"▍";color:var(--bordeaux);animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .status{font-size:.85rem;margin-top:8px}
+  .cards{display:grid;gap:8px;margin-top:10px}
+  .card{border-left:4px solid var(--bordeaux);background:var(--creme);border-radius:8px;padding:8px 12px}
+  .card b{display:block;font-size:.75rem;letter-spacing:.06em;color:var(--bordeaux);text-transform:uppercase}
+  .errbox{display:none;background:#FBEAEA;border:1px solid var(--err);color:var(--err);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:.9rem;white-space:pre-wrap}
+  .errbox small{display:block;color:var(--anthrazit);opacity:.75;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.75rem;word-break:break-word}
+  .sticky-abort{position:sticky;bottom:10px;z-index:5;display:flex;justify-content:center;pointer-events:none}
+  .sticky-abort button{pointer-events:auto;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  details{font-size:.85rem}
+  #log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.75rem;white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--creme);padding:8px;border-radius:8px;margin-top:8px}
+  .locked{opacity:.55}
+  footer{text-align:center;color:var(--grau);font-size:.78rem;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="brand">BUILTMUSE</p>
+  <p class="sub">Transformers.js Testlabor</p>
+  <p class="hint">Lokale KI direkt im Browser · keine API · keine Schlüssel · keine Cloud-KI</p>
+</header>
+
+<!-- 1. SYSTEM-CHECK -->
+<section>
+  <h2>1 · System-Check</h2>
+  <div class="checks" id="checks">
+    <span>Prüfe …</span><span></span>
+  </div>
+  <div class="btns">
+    <button class="secondary" id="btnPersist">Speicher dauerhaft anfordern</button>
+  </div>
+</section>
+
+<!-- 2. MODELL -->
+<section>
+  <h2>2 · Modell</h2>
+  <label for="modelId">Modell (Hugging Face)</label>
+  <input type="text" id="modelId" value="onnx-community/Qwen2.5-0.5B-Instruct" autocomplete="off" spellcheck="false">
+  <div class="row">
+    <div>
+      <label for="device">Berechnung</label>
+      <select id="device">
+        <option value="webgpu">WebGPU (bevorzugt)</option>
+        <option value="wasm">WASM (CPU, Alternative)</option>
+      </select>
+    </div>
+    <div>
+      <label for="dtype">Quantisierung</label>
+      <select id="dtype">
+        <option value="q4">q4 (Standard)</option>
+        <option value="q4f16">q4f16 (nur WebGPU mit shader-f16)</option>
+      </select>
+    </div>
+  </div>
+  <p class="hint">Der erste Download ist mehrere hundert MB groß – am besten im WLAN. Danach liegt das Modell im Browser-Cache.</p>
+  <div class="btns">
+    <button id="btnLoad">Modell laden</button>
+    <button class="secondary" id="btnUnload" disabled>Modell entladen</button>
+    <button class="secondary" id="btnClearCache">Cache dieses Modells löschen</button>
+  </div>
+  <div class="stage" id="stage">Kein Modell geladen.</div>
+  <div class="bar"><div id="barFill"></div></div>
+  <div class="files" id="files"></div>
+  <div class="hint" id="cacheInfo" style="margin-top:6px"></div>
+  <div class="errbox" id="errLoad"></div>
+</section>
+
+<!-- TECHNISCHE KONTROLLE -->
+<section>
+  <h2>Technische Kontrolle</h2>
+  <div class="tiles">
+    <div class="tile"><div class="k">Bibliothek</div><div class="v" id="mLib">–</div></div>
+    <div class="tile"><div class="k">Backend</div><div class="v" id="mBackend">–</div></div>
+    <div class="tile"><div class="k">Modellgröße</div><div class="v" id="mSize">–</div></div>
+    <div class="tile"><div class="k">Ladezeit</div><div class="v" id="mLoad">–</div></div>
+    <div class="tile"><div class="k">Aufwärmen</div><div class="v" id="mWarm">–</div></div>
+    <div class="tile"><div class="k">Erstes Wort</div><div class="v" id="mFirst">–</div></div>
+    <div class="tile"><div class="k">Gesamtdauer</div><div class="v" id="mTotal">–</div></div>
+    <div class="tile"><div class="k">Tokens (Prompt / neu)</div><div class="v" id="mTokens">–</div></div>
+    <div class="tile"><div class="k">Tokens / Sekunde</div><div class="v" id="mTps">–</div></div>
+  </div>
+  <p class="hint" style="margin:8px 0 0">Tokens/s: erster Wert = neue Tokens ÷ Gesamtdauer, Wert in Klammern = reine Dekodier-Geschwindigkeit nach dem ersten Token.</p>
+</section>
+
+<!-- TEST 1 -->
+<section id="secHook">
+  <h2>Test 1 · Kurzer Hook</h2>
+  <label for="topic">Thema</label>
+  <input type="text" id="topic" placeholder="z. B. Morgenroutine für mehr Energie">
+  <label for="audience">Zielgruppe</label>
+  <input type="text" id="audience" placeholder="z. B. Selbstständige Frauen ab 40">
+  <div class="row">
+    <div>
+      <label for="hookTokens">Max. neue Tokens</label>
+      <input type="number" id="hookTokens" value="64" min="8" max="128">
+    </div>
+    <div>
+      <label for="temp">Temperatur</label>
+      <input type="number" id="temp" value="0.7" min="0" max="1.5" step="0.1">
+    </div>
+  </div>
+  <div class="btns">
+    <button id="btnHook" disabled>Hook generieren</button>
+  </div>
+  <div class="out" id="outHook"></div>
+  <div class="status" id="statusHook"></div>
+  <div class="errbox" id="errHook"></div>
+</section>
+
+<!-- TEST 2 -->
+<section id="secReel" class="locked">
+  <h2>Test 2 · Kleines Reelkonzept</h2>
+  <p class="hint" id="reelLockNote">Wird freigeschaltet, sobald Test 1 erfolgreich einen Hook erzeugt hat.</p>
+  <div class="row">
+    <div>
+      <label for="reelTokens">Max. neue Tokens</label>
+      <input type="number" id="reelTokens" value="256" min="64" max="512">
+    </div>
+    <div>
+      <label for="useHook">Hook aus Test 1</label>
+      <select id="useHook">
+        <option value="yes">übernehmen</option>
+        <option value="no">neu erzeugen lassen</option>
+      </select>
+    </div>
+  </div>
+  <div class="btns">
+    <button id="btnReel" disabled>Reelkonzept generieren</button>
+  </div>
+  <h3>Live-Ausgabe</h3>
+  <div class="out" id="outReel"></div>
+  <div class="status" id="statusReel"></div>
+  <div class="cards" id="reelCards"></div>
+  <div class="errbox" id="errReel"></div>
+</section>
+
+<div class="sticky-abort"><button class="danger" id="btnAbort" disabled>Abbrechen</button></div>
+
+<section>
+  <details>
+    <summary>Technisches Protokoll</summary>
+    <div id="log"></div>
+  </details>
+</section>
+
+<footer>BUILTMUSE · eigenständige Test-Datei · Transformers.js <span id="libVer">3.8.1</span> · alle Ergebnisse werden live lokal erzeugt</footer>
+</div>
+
+<!-- ================= WORKER (läuft in eigenem Thread) ================= -->
+<script type="text/plain" id="worker-src">
+import {
+  env, AutoTokenizer, AutoModelForCausalLM, TextStreamer, InterruptableStoppingCriteria
+} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+
+env.allowLocalModels = false;
+env.allowRemoteModels = true;
+env.useBrowserCache = true;
+
+let tokenizer = null, model = null, busy = false, stopper = null;
+const post = (m) => self.postMessage(m);
+
+function errInfo(err) {
+  return {
+    name: (err && err.name) || 'Error',
+    message: String(err && err.message ? err.message : err),
+    stack: err && err.stack ? String(err.stack).split('\n').slice(0, 4).join('\n') : ''
+  };
+}
+
+async function disposeAll() {
+  const m = model;
+  model = null; tokenizer = null;
+  if (m) {
+    try { await m.dispose(); post({ type: 'log', text: 'Modell-Sessions freigegeben.' }); }
+    catch (e) { post({ type: 'log', text: 'Warnung beim Freigeben: ' + errInfo(e).message }); }
+  }
+}
+
+const waitIdle = async (ms) => {
+  const t = performance.now();
+  while (busy && performance.now() - t < ms) await new Promise(r => setTimeout(r, 50));
+};
+
+self.onmessage = async (e) => {
+  const msg = e.data || {};
+  if (msg.type === 'interrupt') { if (stopper) stopper.interrupt(); return; }
+  if (msg.type === 'dispose') {
+    if (stopper) stopper.interrupt();
+    await waitIdle(15000);           // nie während einer laufenden Generierung freigeben
+    await disposeAll();
+    post({ type: 'disposed' });
+    return;
+  }
+  if (busy) {
+    post({ type: 'error', phase: msg.type, id: msg.id, name: 'BusyError',
+           message: 'Es läuft bereits ein Vorgang. Parallele Generierungen sind gesperrt.' });
+    return;
+  }
+  if (msg.type === 'load') return load(msg);
+  if (msg.type === 'generate') return generate(msg);
+};
+
+async function load({ modelId, device, dtype }) {
+  busy = true;
+  const t0 = performance.now();
+  try {
+    await disposeAll();
+    const progress_callback = (p) => post({ type: 'progress', data: {
+      status: p.status, file: p.file || p.name || '', loaded: p.loaded || 0, total: p.total || 0, progress: p.progress
+    }});
+    post({ type: 'stage', text: 'Tokenizer wird geladen …' });
+    tokenizer = await AutoTokenizer.from_pretrained(modelId, { progress_callback });
+    post({ type: 'stage', text: 'Modell wird geladen und initialisiert (' + device + ', ' + dtype + ') …' });
+    model = await AutoModelForCausalLM.from_pretrained(modelId, { dtype, device, progress_callback });
+    const loadMs = performance.now() - t0;
+
+    post({ type: 'stage', text: 'Aufwärmen (erste Berechnung, Shader werden kompiliert) …' });
+    const w0 = performance.now();
+    const warm = tokenizer('Hallo');
+    const wout = await model.generate({ ...warm, max_new_tokens: 1, do_sample: false });
+    try { wout && wout.dispose && wout.dispose(); } catch (_) {}
+    const warmupMs = performance.now() - w0;
+
+    post({ type: 'ready', loadMs, warmupMs, device, dtype });
+  } catch (err) {
+    await disposeAll();
+    post({ type: 'error', phase: 'load', ...errInfo(err) });
+  } finally {
+    busy = false;
+  }
+}
+
+async function generate({ id, messages, maxNewTokens, temperature, topP, repetitionPenalty }) {
+  if (!model || !tokenizer) {
+    post({ type: 'error', phase: 'generate', id, name: 'NoModel', message: 'Kein Modell geladen.' });
+    return;
+  }
+  busy = true;
+  stopper = new InterruptableStoppingCriteria();
+  let text = '', firstWordAt = null, firstTokenAt = null, streamed = 0, out = null;
+  const t0 = performance.now();
+  try {
+    const inputs = tokenizer.apply_chat_template(messages, { add_generation_prompt: true, return_dict: true });
+    const promptTokens = inputs.input_ids.dims[inputs.input_ids.dims.length - 1];
+
+    const streamer = new TextStreamer(tokenizer, {
+      skip_prompt: true,
+      skip_special_tokens: true,
+      callback_function: (chunk) => {
+        if (!chunk) return;
+        text += chunk;
+        if (firstWordAt === null && chunk.trim()) {
+          firstWordAt = performance.now();
+          post({ type: 'first', id, ms: firstWordAt - t0 });
+        }
+        post({ type: 'token', id, text: chunk });
+      },
+      token_callback_function: (tokens) => {
+        if (firstTokenAt === null) firstTokenAt = performance.now();
+        streamed += (tokens && tokens.length) || 1;
+      }
+    });
+
+    const cfg = {
+      ...inputs,
+      max_new_tokens: maxNewTokens,
+      repetition_penalty: repetitionPenalty,
+      streamer,
+      stopping_criteria: stopper
+    };
+    if (temperature > 0) { cfg.do_sample = true; cfg.temperature = temperature; cfg.top_p = topP; }
+    else { cfg.do_sample = false; }
+
+    out = await model.generate(cfg);
+    const end = performance.now();
+
+    let newTokens = streamed;
+    try {
+      const len = out && out.dims ? out.dims[out.dims.length - 1] : NaN;
+      if (Number.isFinite(len)) newTokens = len - promptTokens;
+    } catch (_) {}
+
+    post({
+      type: 'done', id, text,
+      interrupted: !!(stopper && stopper.interrupted),
+      promptTokens, newTokens,
+      totalMs: end - t0,
+      firstWordMs: firstWordAt !== null ? firstWordAt - t0 : null,
+      decodeMs: firstTokenAt !== null ? end - firstTokenAt : null
+    });
+  } catch (err) {
+    post({ type: 'error', phase: 'generate', id, partial: text, ...errInfo(err) });
+  } finally {
+    try { out && out.dispose && out.dispose(); } catch (_) {}
+    stopper = null;
+    busy = false;
+  }
+}
+
+post({ type: 'boot', version: env.version || '3.8.1' });
+</script>
+
+<!-- ================= HAUPT-THREAD ================= -->
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const LIB_VERSION = '3.8.1';
+
+  // ---------- Zustand ----------
+  const S = {
+    worker: null,
+    phase: 'idle',            // idle | loading | ready | generating | unloading
+    modelReady: false,
+    loadedCfg: null,          // {modelId, device, dtype}
+    hookOk: false,
+    lastHook: '',
+    files: {},
+    gen: null,                // {id, kind, outEl, text}
+    genCounter: 0,
+    pending: {},              // wartende Promises (disposed, done)
+    abortTimer: null,
+    hasWebGPU: false,
+    hasF16: false
+  };
+
+  const workerUrl = URL.createObjectURL(new Blob([$('worker-src').textContent], { type: 'text/javascript' }));
+
+  // ---------- Hilfen ----------
+  const fmtMB = (b) => !b ? '–' : (b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB');
+  const fmtMs = (ms) => ms == null ? '–' : (ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : Math.round(ms) + ' ms');
+  const log = (t) => { const l = $('log'); const ts = new Date().toLocaleTimeString('de-DE'); l.textContent += `[${ts}] ${t}\n`; l.scrollTop = l.scrollHeight; };
+  const setText = (id, t) => { $(id).textContent = t; };
+  const curCfg = () => ({ modelId: $('modelId').value.trim(), device: $('device').value, dtype: $('dtype').value });
+  const sameCfg = (a, b) => a && b && a.modelId === b.modelId && a.device === b.device && a.dtype === b.dtype;
+  const clampNum = (v, min, max, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
+
+  function explainError(e) {
+    const m = String((e && e.message) || e || '');
+    const r = (re) => re.test(m);
+    if (r(/BusyError|bereits ein Vorgang/i)) return 'Es läuft bereits eine Generierung. Bitte warten oder abbrechen.';
+    if (r(/disposed/i)) return 'Das Modell wurde freigegeben, während es noch benutzt wurde. Bitte das Modell neu laden.';
+    if (r(/webgpu|gpu adapter|requestAdapter|navigator\.gpu|no available backend/i)) return 'WebGPU konnte nicht genutzt werden. Wähle „WASM (CPU)“ als Berechnung und lade das Modell erneut.';
+    if (r(/shader-f16|f16/i)) return 'Dein Gerät unterstützt kein 16-Bit-Rechnen auf der GPU. Wähle die Quantisierung „q4“.';
+    if (r(/out of memory|bad_alloc|allocation failed|OOM|memory access out of bounds|Aborted\(\)/i)) return 'Zu wenig Arbeitsspeicher. Schließe andere Tabs/Apps, starte Chrome neu oder probiere die andere Berechnungsart.';
+    if (r(/QuotaExceeded|quota/i)) return 'Der Browser-Speicher ist voll. Gib Speicher frei oder lösche alte Modelle aus dem Cache.';
+    if (r(/Could not locate file|404|not found|Unauthorized|401/i)) return 'Die Modelldatei wurde nicht gefunden. Prüfe Modellname und Quantisierung (nicht jedes Modell hat jede Variante).';
+    if (r(/Failed to fetch|NetworkError|Load failed|network/i)) return 'Netzwerkfehler beim Herunterladen. Prüfe die Internetverbindung und lade erneut (bereits geladene Dateien bleiben im Cache).';
+    if (r(/Kein Modell/i)) return 'Es ist kein Modell geladen.';
+    return 'Unerwarteter technischer Fehler. Details siehe unten und im Protokoll.';
+  }
+
+  function showErr(boxId, e) {
+    const box = $(boxId);
+    if (!e) { box.style.display = 'none'; box.textContent = ''; return; }
+    box.style.display = 'block';
+    box.textContent = '⚠ ' + explainError(e);
+    const sm = document.createElement('small');
+    sm.textContent = `${e.name || 'Error'}: ${e.message || e}`;
+    box.appendChild(sm);
+  }
+
+  // ---------- Buttons ----------
+  function updateUI() {
+    const busy = S.phase === 'loading' || S.phase === 'generating' || S.phase === 'unloading';
+    const changed = S.modelReady && !sameCfg(S.loadedCfg, curCfg());
+    $('btnLoad').disabled = busy;
+    $('btnLoad').textContent = S.modelReady ? (changed ? 'Modell wechseln' : 'Modell neu laden') : 'Modell laden';
+    $('btnUnload').disabled = busy || !S.worker;
+    $('btnClearCache').disabled = busy;
+    $('btnHook').disabled = busy || !S.modelReady || changed;
+    $('btnReel').disabled = busy || !S.modelReady || !S.hookOk || changed;
+    $('secReel').classList.toggle('locked', !S.hookOk);
+    $('reelLockNote').style.display = S.hookOk ? 'none' : 'block';
+    const abortable = S.phase === 'generating' || S.phase === 'loading';
+    $('btnAbort').disabled = !abortable;
+    $('btnAbort').parentElement.style.display = abortable ? 'flex' : 'none';
+    ['modelId', 'device', 'dtype'].forEach(id => $(id).disabled = busy);
+    if (changed && S.phase === 'ready') setText('stage', 'Einstellungen geändert – bitte „Modell wechseln“ tippen.');
+  }
+
+  // ---------- System-Check ----------
+  async function systemCheck() {
+    const rows = [];
+    const add = (k, v, cls) => rows.push(`<span>${k}</span><span class="${cls || ''}">${v}</span>`);
+    add('HTTPS / sicherer Kontext', isSecureContext ? 'ja' : 'nein – WebGPU & Cache benötigen HTTPS', isSecureContext ? 'ok' : 'err');
+    add('Web Worker (Modul)', typeof Worker !== 'undefined' ? 'ja' : 'nein', typeof Worker !== 'undefined' ? 'ok' : 'err');
+    add('Cache API', 'caches' in self ? 'ja' : 'nein', 'caches' in self ? 'ok' : 'warn');
+
+    let gpuTxt = 'nicht verfügbar', gpuCls = 'warn';
+    if ('gpu' in navigator) {
+      try {
+        const adapter = await navigator.gpu.requestAdapter();
+        if (adapter) {
+          S.hasWebGPU = true;
+          S.hasF16 = adapter.features.has('shader-f16');
+          const info = adapter.info || {};
+          gpuTxt = 'ja' + (info.vendor ? ' · ' + info.vendor : '') + (info.architecture ? ' ' + info.architecture : '');
+          gpuCls = 'ok';
+        } else gpuTxt = 'kein Adapter gefunden';
+      } catch (e) { gpuTxt = 'Fehler: ' + e.message; gpuCls = 'err'; }
+    }
+    add('WebGPU', gpuTxt, gpuCls);
+    add('GPU shader-f16 (für q4f16)', S.hasWebGPU ? (S.hasF16 ? 'ja' : 'nein') : '–', S.hasF16 ? 'ok' : 'warn');
+    add('WASM-Multithreading', self.crossOriginIsolated ? 'ja' : 'nein (normal auf GitHub Pages → 1 Thread)', self.crossOriginIsolated ? 'ok' : 'warn');
+    add('CPU-Kerne', navigator.hardwareConcurrency || '?');
+    if (navigator.deviceMemory) add('Gerätespeicher (ca.)', navigator.deviceMemory + ' GB', navigator.deviceMemory >= 4 ? 'ok' : 'warn');
+    if (navigator.storage && navigator.storage.estimate) {
+      try {
+        const est = await navigator.storage.estimate();
+        add('Browser-Speicher belegt / frei', `${fmtMB(est.usage)} / ${fmtMB((est.quota || 0) - (est.usage || 0))}`);
+        const p = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+        add('Speicher dauerhaft', p ? 'ja' : 'nein (Browser darf Cache löschen)', p ? 'ok' : 'warn');
+      } catch (_) {}
+    }
+    $('checks').innerHTML = rows.join('');
+
+    if (!S.hasWebGPU) {
+      $('device').value = 'wasm';
+      log('WebGPU nicht verfügbar → WASM vorausgewählt.');
+    }
+    if (!S.hasF16) $('dtype').querySelector('option[value=q4f16]').disabled = true;
+  }
+
+  // ---------- Cache ----------
+  async function cacheEntries(modelId) {
+    if (!('caches' in self)) return [];
+    const cache = await caches.open('transformers-cache');
+    const keys = await cache.keys();
+    return { cache, keys: keys.filter(k => k.url.includes('/' + modelId + '/')) };
+  }
+  async function refreshCacheInfo() {
+    try {
+      const modelId = curCfg().modelId;
+      const res = await cacheEntries(modelId);
+      if (!res.keys) { setText('cacheInfo', 'Cache API nicht verfügbar.'); return 0; }
+      let size = 0;
+      for (const k of res.keys) {
+        const r = await res.cache.match(k);
+        size += Number(r && r.headers.get('content-length')) || 0;
+      }
+      setText('cacheInfo', res.keys.length
+        ? `Im Browser-Cache: ${res.keys.length} Dateien · ${fmtMB(size)}`
+        : 'Dieses Modell ist noch nicht im Browser-Cache.');
+      return size;
+    } catch (e) { setText('cacheInfo', 'Cache konnte nicht gelesen werden: ' + e.message); return 0; }
+  }
+
+  // ---------- Worker ----------
+  function spawnWorker() {
+    const w = new Worker(workerUrl, { type: 'module' });
+    w.onmessage = (e) => onMsg(e.data);
+    w.onerror = (e) => {
+      e.preventDefault && e.preventDefault();
+      const err = { name: 'WorkerError', message: (e.message || 'Worker konnte nicht starten') + ' – ist das CDN (cdn.jsdelivr.net) erreichbar?' };
+      log('Worker-Fehler: ' + err.message);
+      showErr('errLoad', err);
+      hardReset('Worker abgestürzt.');
+    };
+    w.onmessageerror = () => log('Nachricht vom Worker konnte nicht gelesen werden.');
+    S.worker = w;
+    return w;
+  }
+
+  function hardReset(reason) {
+    if (S.worker) { try { S.worker.terminate(); } catch (_) {} }
+    S.worker = null;
+    S.modelReady = false; S.loadedCfg = null; S.hookOk = false;
+    if (S.gen) { S.gen.outEl.classList.remove('live'); S.gen = null; }
+    clearTimeout(S.abortTimer);
+    Object.values(S.pending).forEach(fn => fn && fn());
+    S.pending = {};
+    S.phase = 'idle';
+    setText('stage', reason || 'Kein Modell geladen.');
+    setText('mBackend', '–');
+    updateUI();
+  }
+
+  function waitFor(key, ms) {
+    return new Promise((resolve) => {
+      const t = setTimeout(() => { delete S.pending[key]; resolve(false); }, ms);
+      S.pending[key] = () => { clearTimeout(t); delete S.pending[key]; resolve(true); };
+    });
+  }
+
+  async function unloadModel(silent) {
+    if (!S.worker) return;
+    if (S.phase === 'generating') {
+      S.worker.postMessage({ type: 'interrupt' });
+      await waitFor('done', 10000);
+    }
+    S.phase = 'unloading'; updateUI();
+    setText('stage', 'Modell wird freigegeben …');
+    S.worker.postMessage({ type: 'dispose' });
+    const ok = await waitFor('disposed', 8000);
+    log(ok ? 'Speicher freigegeben, Worker wird beendet.' : 'Freigabe hat nicht geantwortet – Worker wird hart beendet.');
+    hardReset(silent ? '' : 'Modell entladen. Speicher wurde freigegeben.');
+  }
+
+  // ---------- Fortschritt ----------
+  function renderProgress() {
+    let loaded = 0, total = 0;
+    const lines = [];
+    for (const [f, d] of Object.entries(S.files)) {
+      loaded += d.loaded; total += d.total;
+      if (d.total > 0) lines.push(`${d.done ? '✓' : '…'} ${f}  ${fmtMB(d.loaded)} / ${fmtMB(d.total)}`);
+    }
+    const pct = total ? Math.min(100, loaded / total * 100) : 0;
+    $('barFill').style.width = pct.toFixed(1) + '%';
+    $('files').textContent = lines.join('\n');
+    return { loaded, total, pct };
+  }
+
+  // ---------- Nachrichten aus dem Worker ----------
+  function onMsg(m) {
+    switch (m.type) {
+      case 'boot':
+        setText('mLib', 'Transformers.js ' + m.version); setText('libVer', m.version);
+        log('Worker gestartet, Transformers.js ' + m.version);
+        break;
+      case 'log': log(m.text); break;
+      case 'stage': setText('stage', m.text); log(m.text); break;
+      case 'progress': {
+        const d = m.data; if (!d.file) break;
+        const f = S.files[d.file] || (S.files[d.file] = { loaded: 0, total: 0, done: false });
+        if (d.total) f.total = d.total;
+        if (d.loaded) f.loaded = d.loaded;
+        if (d.status === 'done') { f.done = true; if (f.total) f.loaded = f.total; }
+        const p = renderProgress();
+        if (S.phase === 'loading' && d.status === 'progress')
+          setText('stage', `Download / Laden: ${p.pct.toFixed(0)} % (${fmtMB(p.loaded)} von ${fmtMB(p.total)})`);
+        break;
+      }
+      case 'ready': {
+        S.phase = 'ready'; S.modelReady = true; S.loadedCfg = { ...S.pendingCfg };
+        const p = renderProgress();
+        $('barFill').style.width = '100%';
+        setText('mSize', fmtMB(p.total));
+        setText('mLoad', fmtMs(m.loadMs));
+        setText('mWarm', fmtMs(m.warmupMs));
+        setText('mBackend', `${m.device.toUpperCase()} · ${m.dtype}`);
+        setText('stage', `✓ Modell bereit (${m.device.toUpperCase()}, ${m.dtype}).`);
+        log(`Modell bereit. Ladezeit ${fmtMs(m.loadMs)}, Aufwärmen ${fmtMs(m.warmupMs)}, Größe ${fmtMB(p.total)}`);
+        refreshCacheInfo().then(sz => { if (!p.total && sz) setText('mSize', fmtMB(sz)); });
+        updateUI();
+        break;
+      }
+      case 'first':
+        if (S.gen && S.gen.id === m.id) setText('mFirst', fmtMs(m.ms));
+        break;
+      case 'token':
+        if (S.gen && S.gen.id === m.id) { S.gen.text += m.text; S.gen.outEl.textContent = S.gen.text; }
+        break;
+      case 'done': onDone(m); break;
+      case 'disposed': S.pending.disposed && S.pending.disposed(); break;
+      case 'error': onError(m); break;
+    }
+  }
+
+  function onDone(m) {
+    clearTimeout(S.abortTimer);
+    const g = S.gen;
+    if (!g || g.id !== m.id) { S.pending.done && S.pending.done(); return; }
+    g.outEl.classList.remove('live');
+    S.gen = null; S.phase = 'ready';
+
+    const tps = m.newTokens > 0 ? m.newTokens / (m.totalMs / 1000) : 0;
+    const dtps = (m.decodeMs && m.newTokens > 1) ? (m.newTokens - 1) / (m.decodeMs / 1000) : null;
+    setText('mFirst', fmtMs(m.firstWordMs));
+    setText('mTotal', fmtMs(m.totalMs));
+    setText('mTokens', `${m.promptTokens} / ${m.newTokens}`);
+    setText('mTps', tps ? `${tps.toFixed(1)}${dtps ? ' (' + dtps.toFixed(1) + ')' : ''}` : '–');
+    log(`${g.kind}: ${m.newTokens} Tokens in ${fmtMs(m.totalMs)}, ${tps.toFixed(2)} tok/s${m.interrupted ? ' (abgebrochen)' : ''}`);
+
+    const text = (m.text || g.text || '').trim();
+    if (g.kind === 'hook') finishHook(text, m);
+    else finishReel(text, m);
+
+    S.pending.done && S.pending.done();
+    updateUI();
+  }
+
+  function onError(m) {
+    clearTimeout(S.abortTimer);
+    log(`Fehler (${m.phase}): ${m.name}: ${m.message}${m.stack ? '\n' + m.stack : ''}`);
+    if (m.phase === 'load') {
+      showErr('errLoad', m);
+      setText('stage', 'Laden fehlgeschlagen.');
+      // Worker komplett beenden → sauberer Neustart beim nächsten Versuch
+      hardReset('Laden fehlgeschlagen. Einstellungen prüfen und erneut versuchen.');
+      showErr('errLoad', m);
+      return;
+    }
+    if (m.name === 'BusyError') { showErr(S.gen && S.gen.kind === 'reel' ? 'errReel' : 'errHook', m); return; }
+    const g = S.gen;
+    const box = g && g.kind === 'reel' ? 'errReel' : 'errHook';
+    if (g) { g.outEl.classList.remove('live'); S.gen = null; }
+    showErr(box, m);
+    if (/disposed|out of memory|bad_alloc|Aborted/i.test(m.message)) {
+      hardReset('Modell nach Fehler entladen – bitte neu laden.');
+    } else {
+      S.phase = S.modelReady ? 'ready' : 'idle';
+    }
+    S.pending.done && S.pending.done();
+    updateUI();
+  }
+
+  // ---------- Generierung starten ----------
+  function startGen(kind, messages, maxNewTokens, outEl, statusEl) {
+    if (S.phase !== 'ready' || !S.worker || S.gen) { log('Start verweigert: es läuft bereits etwas.'); return false; }
+    const id = ++S.genCounter;
+    S.gen = { id, kind, outEl, text: '' };
+    S.phase = 'generating';
+    outEl.textContent = ''; outEl.classList.add('live');
+    statusEl.textContent = 'Generiere lokal …';
+    ['mFirst', 'mTotal', 'mTokens', 'mTps'].forEach(k => setText(k, '…'));
+    updateUI();
+    S.worker.postMessage({
+      type: 'generate', id, messages, maxNewTokens,
+      temperature: clampNum($('temp').value, 0, 1.5, 0.7), topP: 0.9, repetitionPenalty: 1.1
+    });
+    return true;
+  }
+
+  // ---------- Test 1: Hook ----------
+  function hookMessages(topic, audience) {
+    return [
+      { role: 'system', content: 'Du bist eine kreative deutschsprachige Social-Media-Texterin. Du schreibst ausschließlich auf Deutsch.' },
+      { role: 'user', content:
+`Schreibe einen kreativen Hook für ein Instagram-Reel.
+Thema: ${topic}
+Zielgruppe: ${audience}
+Regeln: genau ein Satz, höchstens 20 Wörter, sprich die Zielgruppe direkt in der Du-Form an, keine Einleitung, keine Anführungszeichen, keine Hashtags, keine Erklärung.
+Antworte nur mit dem Hook.` }
+    ];
+  }
+
+  function cleanHook(t) {
+    let s = t.split('\n').map(x => x.trim()).filter(Boolean)[0] || '';
+    s = s.replace(/^(hook\s*:\s*)/i, '').replace(/^["„“'»«]+|["„“'»«]+$/g, '').trim();
+    return s;
+  }
+
+  function finishHook(text, m) {
+    const hook = cleanHook(text);
+    const words = hook ? hook.split(/\s+/).length : 0;
+    const st = $('statusHook');
+    if (m.interrupted) {
+      st.innerHTML = '<span class="warn">Abgebrochen.</span> Teilausgabe wird angezeigt, Test 2 bleibt gesperrt.';
+      return;
+    }
+    if (!hook) { st.innerHTML = '<span class="err">Das Modell hat keinen Text erzeugt.</span>'; return; }
+    S.hookOk = true; S.lastHook = hook;
+    st.innerHTML = `<span class="ok">✓ Hook erzeugt</span> · ${words} Wörter ` +
+      (words <= 20 ? '<span class="ok">(Limit eingehalten)</span>' : '<span class="warn">(über 20 Wörter – Modell hat das Limit überschritten)</span>') +
+      ' · Test 2 freigeschaltet.';
+  }
+
+  $('btnHook').onclick = () => {
+    const topic = $('topic').value.trim(), audience = $('audience').value.trim();
+    showErr('errHook', null);
+    if (!topic || !audience) { $('statusHook').innerHTML = '<span class="warn">Bitte Thema und Zielgruppe ausfüllen.</span>'; return; }
+    startGen('hook', hookMessages(topic, audience), clampNum($('hookTokens').value, 8, 128, 64), $('outHook'), $('statusHook'));
+  };
+
+  // ---------- Test 2: Reelkonzept ----------
+  function reelMessages(topic, audience, hook) {
+    const hookLine = hook ? `Hook (genau so übernehmen): ${hook}` : 'Hook: Denke dir einen kurzen, starken Hook aus (höchstens 20 Wörter).';
+    return [
+      { role: 'system', content: 'Du bist eine kreative deutschsprachige Social-Media-Strategin für Instagram-Reels. Du schreibst ausschließlich auf Deutsch, in der Du-Form.' },
+      { role: 'user', content:
+`Erstelle ein kurzes Reelkonzept.
+Thema: ${topic}
+Zielgruppe: ${audience}
+${hookLine}
+
+Die drei Szenen bauen aufeinander auf und erzählen eine zusammenhängende Mini-Geschichte.
+Antworte exakt in diesem Format, ohne weitere Erklärungen:
+HOOK: <Hook>
+SZENE 1: <was man sieht und hört, ein Satz>
+SZENE 2: <was man sieht und hört, ein Satz>
+SZENE 3: <was man sieht und hört, ein Satz>
+CTA: <eine klare Handlungsaufforderung>
+CAPTION: <kurze Caption, höchstens zwei Sätze>` }
+    ];
+  }
+
+  function parseReel(text) {
+    const keys = [['HOOK', 'Hook'], ['SZENE 1', 'Szene 1'], ['SZENE 2', 'Szene 2'], ['SZENE 3', 'Szene 3'], ['CTA', 'CTA'], ['CAPTION', 'Caption']];
+    const res = {};
+    const norm = text.replace(/\*\*/g, '').replace(/\r/g, '');
+    keys.forEach(([k], i) => {
+      const next = keys.slice(i + 1).map(x => x[0].replace(' ', '\\s*')).join('|');
+      const re = new RegExp(k.replace(' ', '\\s*') + '\\s*[:：\\-–]\\s*([\\s\\S]*?)' + (next ? `(?=\\n\\s*(?:${next})\\s*[:：\\-–]|$)` : '$'), 'i');
+      const mm = norm.match(re);
+      if (mm && mm[1].trim()) res[k] = mm[1].trim();
+    });
+    return { res, keys };
+  }
+
+  function finishReel(text, m) {
+    const st = $('statusReel'), cards = $('reelCards');
+    cards.innerHTML = '';
+    const { res, keys } = parseReel(text);
+    const found = keys.filter(([k]) => res[k]).length;
+    keys.forEach(([k, label]) => {
+      if (!res[k]) return;
+      const c = document.createElement('div'); c.className = 'card';
+      const b = document.createElement('b'); b.textContent = label;
+      const p = document.createElement('div'); p.textContent = res[k];
+      c.append(b, p); cards.appendChild(c);
+    });
+    const missing = keys.filter(([k]) => !res[k]).map(([, l]) => l);
+    if (m.interrupted) st.innerHTML = `<span class="warn">Abgebrochen.</span> ${found} von 6 Teilen erkannt.`;
+    else if (!text) st.innerHTML = '<span class="err">Das Modell hat keinen Text erzeugt.</span>';
+    else if (!missing.length) st.innerHTML = '<span class="ok">✓ Reelkonzept vollständig erzeugt</span> (alle 6 Teile erkannt).';
+    else st.innerHTML = `<span class="warn">Teilweise erzeugt:</span> ${found} von 6 Teilen erkannt. Fehlend: ${missing.join(', ')}. Die Rohausgabe steht oben – nichts wurde ergänzt.`;
+  }
+
+  $('btnReel').onclick = () => {
+    const topic = $('topic').value.trim(), audience = $('audience').value.trim();
+    showErr('errReel', null);
+    if (!topic || !audience) { $('statusReel').innerHTML = '<span class="warn">Bitte in Test 1 Thema und Zielgruppe ausfüllen.</span>'; return; }
+    $('reelCards').innerHTML = '';
+    const hook = $('useHook').value === 'yes' ? S.lastHook : '';
+    startGen('reel', reelMessages(topic, audience, hook), clampNum($('reelTokens').value, 64, 512, 256), $('outReel'), $('statusReel'));
+  };
+
+  // ---------- Modell laden / entladen ----------
+  $('btnLoad').onclick = async () => {
+    const cfg = curCfg();
+    showErr('errLoad', null);
+    if (!cfg.modelId) { showErr('errLoad', { name: 'Eingabe', message: 'Kein Modellname angegeben.' }); return; }
+    if (cfg.device === 'webgpu' && !S.hasWebGPU) {
+      showErr('errLoad', { name: 'WebGPU', message: 'WebGPU ist auf diesem Gerät/Browser nicht verfügbar (navigator.gpu).' }); return;
+    }
+    if (cfg.dtype === 'q4f16' && (cfg.device !== 'webgpu' || !S.hasF16)) {
+      showErr('errLoad', { name: 'shader-f16', message: 'q4f16 benötigt WebGPU mit shader-f16.' }); return;
+    }
+    if (S.worker) { log('Altes Modell wird vor dem Wechsel freigegeben …'); await unloadModel(true); }
+
+    if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (_) {} }
+
+    S.files = {}; S.hookOk = false; S.lastHook = '';
+    $('files').textContent = ''; $('barFill').style.width = '0%';
+    ['mSize', 'mLoad', 'mWarm', 'mBackend', 'mFirst', 'mTotal', 'mTokens', 'mTps'].forEach(k => setText(k, '–'));
+    $('outHook').textContent = ''; $('statusHook').textContent = '';
+    $('outReel').textContent = ''; $('statusReel').textContent = ''; $('reelCards').innerHTML = '';
+
+    S.pendingCfg = cfg;
+    S.phase = 'loading';
+    setText('stage', 'Worker wird gestartet, Bibliothek wird geladen …');
+    updateUI();
+    log(`Lade ${cfg.modelId} · ${cfg.device} · ${cfg.dtype}`);
+    spawnWorker().postMessage({ type: 'load', ...cfg });
+  };
+
+  $('btnUnload').onclick = () => unloadModel(false);
+
+  // ---------- Abbrechen ----------
+  $('btnAbort').onclick = () => {
+    if (S.phase === 'loading') {
+      log('Laden abgebrochen – Worker wird beendet.');
+      hardReset('Laden abgebrochen. Bereits heruntergeladene Dateien bleiben im Cache.');
+      refreshCacheInfo();
+      return;
+    }
+    if (S.phase === 'generating' && S.worker) {
+      $('btnAbort').disabled = true; $('btnAbort').textContent = 'Wird abgebrochen …';
+      S.worker.postMessage({ type: 'interrupt' });
+      log('Abbruch angefordert.');
+      clearTimeout(S.abortTimer);
+      S.abortTimer = setTimeout(() => {
+        if (S.phase === 'generating') {
+          log('Generierung reagiert nicht – Worker wird hart beendet.');
+          hardReset('Generierung reagierte nicht auf den Abbruch. Modell wurde entladen – bitte neu laden.');
+        }
+      }, 15000);
+    }
+  };
+  new MutationObserver(() => { if (!$('btnAbort').disabled || S.phase !== 'generating') $('btnAbort').textContent = 'Abbrechen'; })
+    .observe($('btnAbort'), { attributes: true, attributeFilter: ['disabled'] });
+
+  // ---------- Cache löschen ----------
+  $('btnClearCache').onclick = async () => {
+    try {
+      const res = await cacheEntries(curCfg().modelId);
+      if (!res.keys || !res.keys.length) { setText('cacheInfo', 'Nichts zu löschen – dieses Modell ist nicht im Cache.'); return; }
+      for (const k of res.keys) await res.cache.delete(k);
+      log(`${res.keys.length} Cache-Einträge gelöscht.`);
+      await refreshCacheInfo();
+    } catch (e) { setText('cacheInfo', 'Löschen fehlgeschlagen: ' + e.message); }
+  };
+
+  $('btnPersist').onclick = async () => {
+    if (!navigator.storage || !navigator.storage.persist) { log('storage.persist nicht unterstützt.'); return; }
+    const ok = await navigator.storage.persist();
+    log(ok ? 'Speicher ist jetzt dauerhaft.' : 'Browser hat dauerhaften Speicher abgelehnt (Chrome entscheidet selbst, z. B. nach Nutzung).');
+    systemCheck();
+  };
+
+  ['modelId', 'device', 'dtype'].forEach(id => $(id).addEventListener('change', () => { updateUI(); refreshCacheInfo(); }));
+  $('device').addEventListener('change', () => { if ($('device').value === 'wasm' && $('dtype').value === 'q4f16') $('dtype').value = 'q4'; });
+
+  window.addEventListener('pagehide', () => { if (S.worker) S.worker.terminate(); });
+
+  // ---------- Start ----------
+  setText('mLib', 'Transformers.js ' + LIB_VERSION);
+  systemCheck().then(() => { refreshCacheInfo(); updateUI(); });
+  updateUI();
+})();
+</script>
+</body>
+</html>
